@@ -144,9 +144,14 @@ export class GameEngine {
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    this.fillLight = new THREE.PointLight('#ffdfb0', 1.2, 18);
-    this.fillLight.position.set(-2.5, 2.8, 3.2);
+    this.fillLight = new THREE.PointLight('#ffe8cc', 1.5, 16);
+    this.fillLight.position.set(-2.0, 2.1, 2.8);
     this.scene.add(this.fillLight);
+
+    // Subtle soft alpine rim light to sculpt cheekbones, hair strands, and jacket contours!
+    const rimLight = new THREE.PointLight('#d8ebff', 1.35, 14);
+    rimLight.position.set(2.2, 2.3, -2.2);
+    this.scene.add(rimLight);
 
     // Instantiate Jhas + 4 3D Worlds + Snowfall
     this.jhas = new JhasCharacter(this.appearance, this.gear);
@@ -646,9 +651,9 @@ export class GameEngine {
     const isMobilePortrait = this.camera.aspect < 0.95;
     const isOpticsClose = this.activeShopId === 'peak-optics';
 
-    const dist = (isOpticsClose ? 2.25 : isMobilePortrait ? 5.05 : 3.55) * this.studioZoom;
-    const targetY = isOpticsClose ? 1.48 : isMobilePortrait ? 0.52 : 0.96;
-    const camY = isOpticsClose ? 1.62 : isMobilePortrait ? 1.72 : 1.38;
+    const dist = (isOpticsClose ? 1.55 : isMobilePortrait ? 4.45 : 3.15) * this.studioZoom;
+    const targetY = isOpticsClose ? 1.48 : isMobilePortrait ? 0.5 : 0.88;
+    const camY = isOpticsClose ? 1.54 : isMobilePortrait ? 1.55 : 1.28;
 
     // On desktop, shift lookAt slightly right so Jhas frames cleanly on the left side next to the side drawer!
     const sideShift =
