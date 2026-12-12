@@ -53,7 +53,7 @@ export const BoutiqueModal: React.FC<BoutiqueModalProps> = ({
           : 'drinks';
 
   const [tab, setTab] = useState<string>(defaultTab);
-  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [previewOverrides, setPreviewOverrides] = useState<Partial<SkiGearSelection>>({});
 
   const greeting = useMemo(() => {
     const lines = SHOP_GREETINGS[shopId] ?? ['Sul sul, Jhas!'];
@@ -110,8 +110,9 @@ export const BoutiqueModal: React.FC<BoutiqueModalProps> = ({
 
   const handleTryOn = (slot: keyof SkiGearSelection, item: CatalogItemBase) => {
     soundEngine.playClick();
-    setPreviewId(item.id);
-    onPreviewGear({ ...gear, [slot]: item.id });
+    const nextOverrides = { ...previewOverrides, [slot]: item.id };
+    setPreviewOverrides(nextOverrides);
+    onPreviewGear({ ...gear, ...nextOverrides });
   };
 
   const renderBrandCatalog = () => {
@@ -121,7 +122,7 @@ export const BoutiqueModal: React.FC<BoutiqueModalProps> = ({
     return items.map((item) => {
       const equipped = gear[slot] === item.id;
       const owned = ownedIds.has(item.id);
-      const isPreview = previewId === item.id;
+      const isPreview = previewOverrides[slot] === item.id;
       const canBuy = owned || simoleons >= item.price;
       const canRent = owned || (item.rentPrice !== undefined && simoleons >= item.rentPrice);
 
