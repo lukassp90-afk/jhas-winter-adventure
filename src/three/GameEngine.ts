@@ -61,6 +61,7 @@ export class GameEngine {
   // Camera orbit controls
   private studioYaw = 0.25;
   private studioZoom = 1;
+  private studioFaceZoom = false;
   private villageCamYaw = 0;
   private isDragging = false;
   private dragMoved = false;
@@ -505,6 +506,13 @@ export class GameEngine {
     this.studioYaw += deltaRad;
   }
 
+  public setStudioFaceZoom(zoomed: boolean): void {
+    this.studioFaceZoom = zoomed;
+    if (zoomed) {
+      this.studioYaw = 0.08;
+    }
+  }
+
   public captureSnapshot(): string {
     const prevPlumbob = this.phase === 'village' || this.phase === 'creator';
     this.jhas.setPlumbobVisible(false);
@@ -526,7 +534,7 @@ export class GameEngine {
     if (inStudio) {
       this.scene.background = new THREE.Color('#1d342b');
       this.scene.fog = new THREE.Fog('#1d342b', 10, 26);
-      this.fillLight.intensity = 1.8;
+      this.fillLight.intensity = 2.05;
     } else if (this.phase === 'village') {
       this.scene.background = new THREE.Color('#bfdcf5');
       this.scene.fog = new THREE.Fog('#c8e0f5', 32, 92);
@@ -649,16 +657,19 @@ export class GameEngine {
 
   private updateStudioCamera(): void {
     const isMobilePortrait = this.camera.aspect < 0.95;
-    const isOpticsClose = this.activeShopId === 'peak-optics';
+    const isClose =
+      this.activeShopId === 'peak-optics' || (this.phase === 'creator' && this.studioFaceZoom);
 
-    const dist = (isOpticsClose ? 1.55 : isMobilePortrait ? 4.45 : 3.15) * this.studioZoom;
-    const targetY = isOpticsClose ? 1.48 : isMobilePortrait ? 0.5 : 0.88;
-    const camY = isOpticsClose ? 1.54 : isMobilePortrait ? 1.55 : 1.28;
+    const dist = (isClose ? (isMobilePortrait ? 1.55 : 1.08) : isMobilePortrait ? 4.45 : 3.15) * this.studioZoom;
+    const targetY = isClose ? 1.5 : isMobilePortrait ? 0.5 : 0.88;
+    const camY = isClose ? 1.54 : isMobilePortrait ? 1.55 : 1.28;
 
     // On desktop, shift lookAt slightly right so Jhas frames cleanly on the left side next to the side drawer!
     const sideShift =
       !isMobilePortrait && (this.phase === 'creator' || this.shopPreviewActive) && !this.photoModeActive
-        ? 0.62
+        ? isClose
+          ? 0.24
+          : 0.62
         : 0;
 
     const camX = Math.sin(this.studioYaw) * dist + sideShift * Math.cos(this.studioYaw);

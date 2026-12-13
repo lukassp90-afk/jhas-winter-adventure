@@ -69,6 +69,7 @@ export function App() {
   const [gearCheckModalOpen, setGearCheckModalOpen] = useState(false);
 
   const [photoModeOpen, setPhotoModeOpen] = useState(false);
+  const [faceZoom, setFaceZoom] = useState(false);
   const [musicStation, setMusicStation] = useState<MusicStation>('latin-alpine');
   const [sfxEnabled, setSfxEnabled] = useState(true);
 
@@ -450,10 +451,22 @@ export function App() {
       {phase === 'creator' && !photoModeOpen && (
         <CharacterCreatorPanel
           appearance={appearance}
+          faceZoom={faceZoom}
+          onToggleFaceZoom={() => {
+            setFaceZoom((prev) => {
+              const next = !prev;
+              engineRef.current?.setStudioFaceZoom(next);
+              return next;
+            });
+          }}
           onChange={handleAppearanceChange}
           onRotate={(d) => engineRef.current?.rotateStudioBy(d)}
           onOpenPhotoMode={handleOpenPhotoMode}
-          onConfirmToVillage={handleEnterVillage}
+          onConfirmToVillage={() => {
+            setFaceZoom(false);
+            engineRef.current?.setStudioFaceZoom(false);
+            handleEnterVillage();
+          }}
         />
       )}
 

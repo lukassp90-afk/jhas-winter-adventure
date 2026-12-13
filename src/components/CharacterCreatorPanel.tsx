@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Camera, RotateCcw, RotateCw, Sparkles } from 'lucide-react';
+import { ArrowRight, Camera, RotateCcw, RotateCw, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
 import { soundEngine } from '../audio/SoundEngine';
 import {
   CASUAL_ACCESSORIES,
@@ -13,6 +13,8 @@ import type { AppearanceConfig } from '../types/game';
 
 interface CharacterCreatorPanelProps {
   appearance: AppearanceConfig;
+  faceZoom: boolean;
+  onToggleFaceZoom: () => void;
   onChange: (next: AppearanceConfig) => void;
   onRotate: (deltaRad: number) => void;
   onOpenPhotoMode: () => void;
@@ -23,6 +25,8 @@ type CreatorTab = 'hair' | 'tops' | 'bottoms' | 'accessories';
 
 export const CharacterCreatorPanel: React.FC<CharacterCreatorPanelProps> = ({
   appearance,
+  faceZoom,
+  onToggleFaceZoom,
   onChange,
   onRotate,
   onOpenPhotoMode,
@@ -55,6 +59,19 @@ export const CharacterCreatorPanel: React.FC<CharacterCreatorPanelProps> = ({
           aria-label="Rotate Jhas right"
         >
           <RotateCw size={15} />
+        </button>
+        <button
+          id="btn-toggle-face-zoom"
+          type="button"
+          className="icon-pill dark-glass"
+          onClick={() => {
+            soundEngine.playClick();
+            onToggleFaceZoom();
+          }}
+          aria-label={faceZoom ? 'Zoom out to full body' : 'Zoom in on face'}
+        >
+          {faceZoom ? <ZoomOut size={15} /> : <ZoomIn size={15} />}
+          <span>{faceZoom ? 'Full Body' : 'Face'}</span>
         </button>
         <button
           id="btn-creator-photo"

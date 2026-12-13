@@ -26,13 +26,13 @@ import type { AppearanceConfig, CatalogItemBase, PoseId, SkiGearSelection } from
 
 const MODEL_BASE = './models/';
 
-// Warm luminous golden-caramel complexion matching Jhas's photos
-const JHAS_SKIN_HEX = '#b8764f';
-const JHAS_IRIS_HEX = '#2a1308';
-const JHAS_BROW_HEX = '#140b07';
-const JHAS_LASH_HEX = '#0d0705';
+// Rich luminous golden cocoa-caramel complexion matching Jhas's close-up portraits
+const JHAS_SKIN_HEX = '#a66b49';
+const JHAS_IRIS_HEX = '#241007';
+const JHAS_BROW_HEX = '#160d09';
+const JHAS_LASH_HEX = '#0b0604';
 
-// True model-slim hourglass & refined feminine facial morphs matching Jhas's photos
+// True model-slim hourglass & youthful oval Jhas facial morphs matching her photos
 const JHAS_MORPHS: Record<string, number> = {
   gender_female: 1.0,
   proportions_ideal: 1.0,
@@ -41,17 +41,18 @@ const JHAS_MORPHS: Record<string, number> = {
   height_tall: 0.12,
   breast_firm_max: 0.42,
   breast_cup_min: 0.12,
-  // Delicate oval face, high cheekbones, radiant smile proportions
-  face_jaw_width_decr: 0.78,
-  face_chin_decr: 0.42,
+  // Youthful soft oval face, softly sculpted nose, high smooth cheekbones & full natural lips
+  face_jaw_width_decr: 0.48,
+  face_chin_decr: 0.26,
   face_cheekbones_incr: 0.65,
-  face_eye_size_incr: 0.24,
-  face_eye_tilt_incr: 0.35,
-  face_lips_incr: 0.46,
-  face_mouth_width_incr: 0.45,
-  face_nose_width_incr: 0.1,
-  face_nose_length_decr: 0.12,
-  face_forehead_incr: 0.06,
+  face_eye_size_incr: 0.22,
+  face_eye_tilt_incr: 0.34,
+  face_lips_incr: 0.56,
+  face_mouth_width_incr: 0.42,
+  face_nose_width_incr: 0.24,
+  face_nose_length_decr: 0.18,
+  face_nose_height_decr: 0.1,
+  face_forehead_incr: 0.0,
 };
 
 // Measured slim-morph vertical shift of eyes/head relative to native head bone (+1.7cm)
@@ -234,8 +235,8 @@ function buildMergedBraidsMesh(
   tipHex: string,
   isOmbre: boolean
 ): THREE.Mesh {
-  const segsAlong = 28;
-  const radialSegs = 6;
+  const segsAlong = 18;
+  const radialSegs = 5;
   const positions: number[] = [];
   const normals: number[] = [];
   const colors: number[] = [];
@@ -275,17 +276,19 @@ function buildMergedBraidsMesh(
       const plaitWave = Math.sin(t * 82 + phaseOffset);
       const plaitWave2 = Math.cos(t * 82 + phaseOffset);
 
-      // Smooth ombre along each individual box braid (jet espresso -> sunlit honey-blonde ends!)
-      if (!isOmbre || t < 0.54) {
+      // Natural staggered honey-caramel ombre ONLY on lower ~25% tips (matching Photo 6!)
+      const ombreStart = 0.69 + ((sIdx * 37) % 10) * 0.008;
+      if (!isOmbre || t < ombreStart) {
         tmpCol.copy(cBase);
-      } else if (t < 0.8) {
-        const k = (t - 0.54) / 0.26;
-        tmpCol.copy(cBase).lerp(cMid, k * k);
       } else {
-        const k = (t - 0.8) / 0.2;
-        tmpCol.copy(cMid).lerp(cBrightTip, k);
+        const k = THREE.MathUtils.clamp((t - ombreStart) / (1 - ombreStart), 0, 1);
+        if (k < 0.65) {
+          tmpCol.copy(cBase).lerp(cMid, Math.pow(k / 0.65, 1.4));
+        } else {
+          tmpCol.copy(cMid).lerp(cBrightTip, (k - 0.65) / 0.35);
+        }
       }
-      const plaitShade = 0.86 + 0.18 * (0.5 + 0.5 * plaitWave);
+      const plaitShade = 0.88 + 0.16 * (0.5 + 0.5 * plaitWave);
 
       for (let j = 0; j < radialSegs; j++) {
         const ang = (j / radialSegs) * Math.PI * 2 + t * 14.0;
@@ -339,13 +342,13 @@ function buildMergedBraidsMesh(
   const mat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     vertexColors: true,
-    roughness: 0.4,
+    roughness: 0.38,
     metalness: 0.14,
   });
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
-  mesh.receiveShadow = true;
+  mesh.receiveShadow = false;
   return mesh;
 }
 
@@ -397,18 +400,28 @@ function tailorGlbGeometry(
         x *= xScale;
         z = 0.02 + (z - 0.02) * zScale;
       }
-      // Slim the long sleeves gently around the arm axis
-      if (ax >= 0.2) {
-        const t = THREE.MathUtils.clamp((ax - 0.2) / 0.28, 0, 1);
-        const armCy = THREE.MathUtils.lerp(1.26, 1.03, t);
+      // Slim the long sleeves gently around the arm axis while keeping upper shoulder cleanly covered
+      if (ax >= 0.22) {
+        const t = THREE.MathUtils.clamp((ax - 0.22) / 0.26, 0, 1);
+        const armCy = THREE.MathUtils.lerp(1.24, 1.03, t);
         const armCz = THREE.MathUtils.lerp(0.02, 0.15, t);
-        y = armCy + (y - armCy) * 0.86;
-        z = armCz + (z - armCz) * 0.86;
+        const shrink = THREE.MathUtils.lerp(0.95, 0.87, t);
+        y = armCy + (y - armCy) * shrink;
+        z = armCz + (z - armCz) * shrink;
       }
-      if (mode === 'slim-sweater' && y < 0.99 && ax < 0.24) {
-        // Neatly crop sweater + cream undershirt peek to high waist [0.91..0.99]
-        const frac = THREE.MathUtils.clamp((y - 0.85) / 0.14, 0, 1);
-        y = 0.91 + frac * 0.08;
+      if (mode === 'slim-sweater') {
+        if (y < 0.99 && ax < 0.24) {
+          // Neatly crop sweater to high waist [0.92..0.99] cleanly meeting flared trousers
+          const frac = THREE.MathUtils.clamp((y - 0.85) / 0.14, 0, 1);
+          y = 0.92 + frac * 0.07;
+        }
+        // Gently round tall shirt collar points into a neat classic crew-neck right at her collarbone!
+        if (y > 1.365 && ax < 0.1) {
+          const maxCrewY = z > 0.02 ? 1.372 : 1.385;
+          if (y > maxCrewY) {
+            y = maxCrewY + (y - maxCrewY) * 0.16;
+          }
+        }
       }
     } else if (mode === 'slim-tee') {
       // Sleek fitted waist & hip cinch on clothing_tshirt.glb + gentler feminine scoop neckline
@@ -517,10 +530,10 @@ function tailorGlbGeometry(
       tmp.copy(cPrim);
 
       if (accentOpts.sweaterCreamHem) {
-        // Crisp layered cream tee peeking neatly at bottom hem & crew collar (ZERO double-mesh Z-fighting!)
-        if (ax < 0.22 && y < 0.942) {
+        // Subtle crisp white tee edge ONLY at very bottom hem (<0.935) & delicate crew rim (>1.352)
+        if (ax < 0.22 && y < 0.935) {
           tmp.copy(cSec);
-        } else if (ax < 0.088 && y > 1.365) {
+        } else if (ax < 0.088 && y > 1.352) {
           tmp.copy(cSec);
         }
       }
@@ -711,8 +724,8 @@ export class JhasCharacter {
   }
 
   /**
-   * Sculpt Jhas's signature radiant open smile, warm smiling cheeks, delicate oval jawline,
-   * and graceful slender neck directly on Body's rest geometry!
+   * Sculpt Jhas's signature radiant open smile, warm Duchenne eye-smile & cheeks,
+   * delicate oval jawline, and graceful slender neck directly on Body's rest geometry!
    */
   private sculptJhasFaceAndSmile(bodyMesh: THREE.SkinnedMesh): void {
     const geo = bodyMesh.geometry;
@@ -733,59 +746,72 @@ export class JhasCharacter {
       // 1. Graceful slender neck
       if (y > 1.335 && y < 1.448 && Math.abs(x) < 0.095) {
         const neckEnv = Math.sin(((y - 1.335) / (1.448 - 1.335)) * Math.PI);
-        x *= 1 - 0.12 * neckEnv;
-        z = 0.018 + (z - 0.018) * (1 - 0.08 * neckEnv);
+        x *= 1 - 0.13 * neckEnv;
+        z = 0.018 + (z - 0.018) * (1 - 0.09 * neckEnv);
       }
 
-      // 2. Refined delicate oval jawline
-      if (y > 1.432 && y < 1.495 && Math.abs(x) > 0.022 && Math.abs(x) < 0.085 && z > 0.02) {
+      // 2. Refined delicate oval/heart jawline & softly tapered chin (Photo 5!)
+      if (y > 1.43 && y < 1.495 && Math.abs(x) > 0.022 && Math.abs(x) < 0.085 && z > 0.02) {
         const jawY = Math.exp(-Math.pow((y - 1.462) / 0.022, 2));
-        const jawX = Math.exp(-Math.pow((Math.abs(x) - 0.056) / 0.022, 2));
-        x -= Math.sign(x) * 0.005 * jawY * jawX;
+        const jawX = Math.exp(-Math.pow((Math.abs(x) - 0.055) / 0.022, 2));
+        x -= Math.sign(x) * 0.0056 * jawY * jawX;
       }
 
-      // 3. Unmistakable Radiant Open Jhas Smile (matching her close-up photos!)
-      if (y > 1.452 && y < 1.545 && z > 0.105) {
+      // 3. Silky-Smooth, Natural Warm Radiant Jhas Smile + Smiling Eyes (zero lip/tooth artifacts!)
+      if (y > 1.45 && y < 1.56 && z > 0.105) {
         const ax = Math.abs(x);
 
-        // Strong joyful mouth-corner lift & slight cheek pull
-        const dCornerX = (ax - 0.027) / 0.016;
-        const dCornerY = (y - 1.485) / 0.013;
-        const dCornerZ = (z - 0.136) / 0.024;
+        // Warm upturned joyful smile corners & soft cheek pull
+        const dCornerX = (ax - 0.026) / 0.017;
+        const dCornerY = (y - 1.486) / 0.014;
+        const dCornerZ = (z - 0.136) / 0.025;
         const cornerW = Math.exp(-(dCornerX * dCornerX + dCornerY * dCornerY + dCornerZ * dCornerZ));
-        y += 0.009 * cornerW;
-        x += Math.sign(x) * 0.0038 * cornerW;
-        z -= 0.0055 * cornerW;
+        y += 0.0085 * cornerW;
+        x += Math.sign(x) * 0.0032 * cornerW;
+        z -= 0.0048 * cornerW;
 
-        // Open warm smile gap showing a bright curved row of pearly white upper teeth!
-        if (ax < 0.026 && Math.abs(y - 1.485) < 0.015 && z > 0.13) {
-          const centerX = Math.cos((ax / 0.026) * (Math.PI * 0.5));
-          const lipEnv = Math.exp(-Math.pow((y - 1.485) / 0.0085, 2));
-          if (y >= 1.4851) {
-            y += 0.0044 * centerX * lipEnv;
-          } else {
-            y -= 0.0038 * centerX * lipEnv;
-          }
+        // Subtle warm smile curve along upper/lower lip midline (intact airtight lips!)
+        if (ax < 0.024 && Math.abs(y - 1.486) < 0.014 && z > 0.134) {
+          const curveX = Math.pow(ax / 0.024, 2);
+          const lipEnv = Math.exp(-Math.pow((y - 1.486) / 0.011, 2));
+          y += 0.0028 * curveX * lipEnv;
         }
 
-        // Smiling cheekbone apples (warm radiant Duchenne smile!)
-        const dCheekX = (ax - 0.036) / 0.024;
-        const dCheekY = (y - 1.516) / 0.018;
-        const dCheekZ = (z - 0.125) / 0.025;
+        // Smiling youthful cheekbone apples (warm Duchenne smile!)
+        const dCheekX = (ax - 0.037) / 0.026;
+        const dCheekY = (y - 1.515) / 0.02;
+        const dCheekZ = (z - 0.125) / 0.026;
         const cheekW = Math.exp(-(dCheekX * dCheekX + dCheekY * dCheekY + dCheekZ * dCheekZ));
         y += 0.0024 * cheekW;
-        z += 0.0028 * cheekW;
+        z += 0.0032 * cheekW;
+        x += Math.sign(x) * 0.0014 * cheekW;
         cr += 0.055 * cheekW;
-        cg += 0.022 * cheekW;
+        cg += 0.032 * cheekW;
+        cb += 0.016 * cheekW;
 
-        // Natural warm cocoa-rose lip tint
-        if (ax < 0.029 && y > 1.471 && y < 1.501 && z > 0.132) {
-          const lx = Math.max(0, 1 - Math.pow(ax / 0.029, 2));
-          const ly = Math.exp(-Math.pow((y - 1.486) / 0.0085, 2));
+        // Gentle lower-eyelid smile lift (warm smiling almond eyes!)
+        const dLidX = (ax - 0.031) / 0.015;
+        const dLidY = (y - 1.534) / 0.008;
+        const dLidZ = (z - 0.134) / 0.016;
+        const lidW = Math.exp(-(dLidX * dLidX + dLidY * dLidY + dLidZ * dLidZ));
+        y += 0.0018 * lidW;
+
+        // Subtle sunlit radiance along nose bridge
+        if (ax < 0.015 && y > 1.505 && y < 1.552 && z > 0.138) {
+          const nw = Math.cos((ax / 0.015) * (Math.PI * 0.5));
+          cr += 0.048 * nw;
+          cg += 0.036 * nw;
+          cb += 0.024 * nw;
+        }
+
+        // Subtle, natural warm rosy-cocoa lip glow (matching Photo 5 — never loud neon red!)
+        if (ax < 0.028 && y > 1.472 && y < 1.5 && z > 0.135) {
+          const lx = Math.max(0, 1 - Math.pow(ax / 0.028, 2));
+          const ly = Math.exp(-Math.pow((y - 1.486) / 0.0072, 2));
           const lw = lx * ly;
-          cr = THREE.MathUtils.lerp(cr, 0.94, lw * 0.65);
-          cg = THREE.MathUtils.lerp(cg, 0.64, lw * 0.65);
-          cb = THREE.MathUtils.lerp(cb, 0.66, lw * 0.65);
+          cr = THREE.MathUtils.lerp(cr, 0.88, lw * 0.38);
+          cg = THREE.MathUtils.lerp(cg, 0.68, lw * 0.38);
+          cb = THREE.MathUtils.lerp(cb, 0.68, lw * 0.38);
         }
       }
 
@@ -833,12 +859,22 @@ export class JhasCharacter {
             }
             this.sculptJhasFaceAndSmile(sm);
           } else if (sm.name === 'Teeth') {
-            // Bring bright pearly upper teeth forward 3.5mm so her radiant smile shines clearly!
+            // Keep Teeth tucked safely inside the oral cavity so no tooth edge can ever poke through lips!
             const tPos = sm.geometry.attributes.position as THREE.BufferAttribute;
             for (let i = 0; i < tPos.count; i++) {
-              tPos.setZ(i, tPos.getZ(i) + 0.0038);
+              tPos.setZ(i, tPos.getZ(i) - 0.005);
             }
             tPos.needsUpdate = true;
+          } else if (sm.name === 'Eyebrows') {
+            // Lift brows +2.4mm into a warm, friendly, open arch matching Jhas's close-up portraits!
+            const bPos = sm.geometry.attributes.position as THREE.BufferAttribute;
+            for (let i = 0; i < bPos.count; i++) {
+              const bx = Math.abs(bPos.getX(i));
+              const by = bPos.getY(i);
+              const archLift = 0.0024 + Math.exp(-Math.pow((bx - 0.036) / 0.018, 2)) * 0.0014;
+              bPos.setY(i, by + archLift);
+            }
+            bPos.needsUpdate = true;
           }
 
           if (sm.morphTargetDictionary && sm.morphTargetInfluences) {
@@ -850,32 +886,24 @@ export class JhasCharacter {
             if (m.name === 'Skin') {
               const std = m as THREE.MeshStandardMaterial;
               std.vertexColors = true;
-              // Soften normal map so cheeks look silky smooth & youthful (zero harsh nasolabial creases!)
-              if (std.normalScale) std.normalScale.set(0.28, 0.28);
+              if (std.normalScale) std.normalScale.set(0.22, 0.22);
               applyTintMaterial(m, JHAS_SKIN_HEX, { roughness: 0.44, metalness: 0.02 });
             } else if (m.name === 'Iris') {
-              applyTintMaterial(m, JHAS_IRIS_HEX, { roughness: 0.12, metalness: 0.06 });
+              applyTintMaterial(m, JHAS_IRIS_HEX, { roughness: 0.1, metalness: 0.08 });
             } else if (m.name === 'Eyebrow') {
               const std = m as THREE.MeshStandardMaterial;
-              // Fuller, lush sculpted brows matching Jhas's close-up portrait!
-              std.alphaTest = 0.14;
+              std.alphaTest = 0.16;
               applyTintMaterial(m, JHAS_BROW_HEX, { roughness: 0.68 });
             } else if (m.name === 'Eyelash') {
               const std = m as THREE.MeshStandardMaterial;
-              std.alphaTest = 0.18;
-              applyTintMaterial(m, JHAS_LASH_HEX, { roughness: 0.62 });
+              std.alphaTest = 0.16;
+              applyTintMaterial(m, JHAS_LASH_HEX, { roughness: 0.6 });
             } else if (m.name === 'Cornea') {
               const std = m as THREE.MeshStandardMaterial;
               std.roughness = 0.02;
               std.metalness = 0.08;
               std.transparent = true;
               std.opacity = 0.08;
-            } else if (m.name === 'Teeth') {
-              const std = m as THREE.MeshStandardMaterial;
-              std.color.set('#ffffff');
-              std.emissive.set('#fff8eb');
-              std.emissiveIntensity = 0.18;
-              std.roughness = 0.18;
             }
           });
         }
@@ -1152,46 +1180,56 @@ export class JhasCharacter {
       metalness: 0.14,
     });
 
-    // 1. High-resolution silky-smooth center-parted scalp cap (natural forehead hairline!)
-    const capGeo = new THREE.SphereGeometry(0.089, 44, 28, 0, Math.PI * 2, 0, Math.PI * 0.72);
-    capGeo.scale(0.99, 1.07, 1.15);
+    // 1. Anatomically fitted skull-hugging braided crown cap (measured skull: maxX=0.072, maxY=0.151, frontZ@0.10=0.090)
+    const capGeo = new THREE.SphereGeometry(0.09, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.72);
+    capGeo.scale(0.88, 1.11, 1.15);
     const capPos = capGeo.attributes.position;
     const capCols = new Float32Array(capPos.count * 3);
     const cHair = new THREE.Color(baseHex);
-    const cPart = new THREE.Color('#4a2c1c'); // subtle realistic dark-cocoa center part (never loud orange!)
+    const cPart = new THREE.Color('#663e28');
     const tmp = new THREE.Color();
+
+    const cyOff = 0.055;
+    const czOff = 0.004;
 
     for (let i = 0; i < capPos.count; i++) {
       let x = capPos.getX(i);
       let y = capPos.getY(i);
       let z = capPos.getZ(i);
 
-      // Natural soft curved forehead hairline matching Photo 5 (NOT high/receding!)
-      if (z > 0.042) {
-        const frontFrac = Math.min(1, (z - 0.042) / 0.065);
-        const sideDrop = Math.min(1, Math.abs(x) / 0.064);
-        const lift = frontFrac * (1 - sideDrop * 0.72) * 0.015;
-        y += lift;
-        z -= frontFrac * (1 - sideDrop * 0.65) * 0.01;
+      // Gentle upper-front crown loft so forehead curve clears skull cleanly (+5..8mm!)
+      if (z > 0.02 && y > 0.03) {
+        z += 0.005 * Math.min(1, y / 0.085);
       }
 
-      // Tuck crown smoothly under ski helmet
-      if (wearingHelmet && y > 0.03) {
-        const t = Math.min(1, (y - 0.03) / 0.08);
-        x *= 1 - 0.07 * t;
-        y = 0.03 + (y - 0.03) * 0.84;
-        z *= 1 - 0.07 * t;
+      // Smoothly shape Jhas's natural graceful oval forehead hairline (Photo 5!)
+      // Center hairline at localY=+0.104 (y_cap=+0.049), curving softly down to temples localY=+0.070 (y_cap=+0.015)
+      const worldZ = z + czOff;
+      if (worldZ > 0.032) {
+        const sideFrac = Math.min(1, Math.abs(x) / 0.072);
+        const hairlineY = 0.049 - 0.034 * sideFrac * sideFrac;
+        if (y < hairlineY) {
+          y = hairlineY;
+          z *= 0.94;
+        }
+      }
+
+      if (wearingHelmet && y > 0.035) {
+        const t = Math.min(1, (y - 0.035) / 0.07);
+        x *= 1 - 0.06 * t;
+        y = 0.035 + (y - 0.035) * 0.85;
+        z *= 1 - 0.06 * t;
       }
 
       capPos.setXYZ(i, x, y, z);
 
-      // Ultra-fine realistic 1.5mm center part along the crown
-      const isPartLine = Math.abs(x) < 0.0017 && y > 0.05 && z > -0.035 && z < 0.078;
+      // Crisp, delicate natural center part running cleanly down to the front forehead hairline!
+      const isPartLine = Math.abs(x) < 0.0022 && y > 0.044 && worldZ > -0.045 && worldZ < 0.098;
       if (isPartLine) {
-        const w = 1 - Math.abs(x) / 0.0017;
-        tmp.copy(cHair).lerp(cPart, w * 0.58);
+        const w = 1 - Math.abs(x) / 0.0022;
+        tmp.copy(cHair).lerp(cPart, w * 0.68);
       } else {
-        const ridge = style === 'box-braids' ? 0.91 + 0.13 * Math.sin(z * 280 + Math.abs(x) * 42) : 1.0;
+        const ridge = style === 'box-braids' ? 0.86 + 0.16 * Math.sin(z * 320 + Math.abs(x) * 52) : 1.0;
         tmp.copy(cHair).multiplyScalar(ridge);
       }
       capCols[i * 3] = tmp.r;
@@ -1205,12 +1243,15 @@ export class JhasCharacter {
     const scalpMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       vertexColors: true,
-      roughness: 0.34,
-      metalness: 0.14,
+      bumpMap: style === 'box-braids' ? getFabricBumpMap('cable-knit') : null,
+      bumpScale: 0.008,
+      roughness: style === 'box-braids' ? 0.74 : 0.56,
+      metalness: 0.03,
     });
     const scalpCap = new THREE.Mesh(capGeo, scalpMat);
-    scalpCap.position.set(0, 0.065, -0.007);
+    scalpCap.position.set(0, cyOff, czOff);
     scalpCap.castShadow = true;
+    scalpCap.receiveShadow = false;
     this.customHairContainer.add(scalpCap);
 
     if (style === 'sleek-bun') {
@@ -1237,58 +1278,64 @@ export class JhasCharacter {
       return;
     }
 
-    // 2. 48 Individual Natural Forward-Draping Waist-Length 3D Box Braids!
+    // 2. 68 Lush Slender Waist-Length Micro Box Braids framing her oval face cleanly (Photos 3, 5 & 6!)
     const strands: { points: THREE.Vector3[]; baseR: number; tipR: number }[] = [];
-    const crownY = wearingHelmet ? 0.142 : 0.156;
+    const crownY = wearingHelmet ? 0.146 : 0.155;
 
-    // A) 16 Soft Front-Framing Chest-Draping Braids (8 per side — cleanly in front of chest & sweater!)
+    // A) 22 Sleek Front-Framing Chest-Draping Micro Braids (11 per side — hugging temples & collarbones cleanly!)
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 8; i++) {
-        const frac = i / 7; // 0 = front temple hairline, 1 = just behind ear
-        const startZ = THREE.MathUtils.lerp(0.072, -0.004, frac);
-        const cheekX = side * THREE.MathUtils.lerp(0.09, 0.1, frac);
-        const shoulderX = side * THREE.MathUtils.lerp(0.102, 0.132, frac);
-        const chestZ = THREE.MathUtils.lerp(0.122, 0.094, frac) + (i % 2) * 0.006;
-        const endX = side * THREE.MathUtils.lerp(0.074, 0.114, frac) + Math.sin(i * 2.1) * 0.006;
-        const lenY = THREE.MathUtils.lerp(-0.43, -0.38, frac) - (i % 3) * 0.022;
+      for (let i = 0; i < 11; i++) {
+        const frac = i / 10; // 0 = front hairline arch, 1 = just behind ear
+        const startZ = THREE.MathUtils.lerp(0.078, -0.008, frac);
+        const startY = crownY - (1 - frac) * 0.022;
+        const templeX = side * THREE.MathUtils.lerp(0.068, 0.082, frac);
+        const templeY = THREE.MathUtils.lerp(0.098, 0.088, frac);
+        const templeZ = THREE.MathUtils.lerp(0.072, 0.006, frac);
+        // Snug natural drape beside her cheeks, neck & collarbones (no wide outward gap!)
+        const cheekX = side * THREE.MathUtils.lerp(0.082, 0.092, frac);
+        const shoulderX = side * THREE.MathUtils.lerp(0.084, 0.118, frac);
+        const chestZ = THREE.MathUtils.lerp(0.118, 0.086, frac) + (i % 3) * 0.005;
+        const organicWave = Math.sin(i * 2.3 + side) * 0.008;
+        const endX = side * THREE.MathUtils.lerp(0.064, 0.108, frac) + organicWave;
+        const lenY = THREE.MathUtils.lerp(-0.43, -0.36, frac) - (i % 4) * 0.018;
 
         const pts = [
-          new THREE.Vector3(side * (0.004 + frac * 0.007), crownY - frac * 0.006, startZ),
-          new THREE.Vector3(side * 0.078, 0.114 - frac * 0.01, startZ + 0.004),
-          new THREE.Vector3(cheekX, 0.025, startZ * 0.55 + 0.022),
-          new THREE.Vector3(shoulderX, -0.105, chestZ * 0.85),
-          new THREE.Vector3(shoulderX * 0.9, -0.245, chestZ),
-          new THREE.Vector3(endX, lenY, chestZ - 0.004),
+          new THREE.Vector3(side * (0.004 + frac * 0.005), startY, startZ),
+          new THREE.Vector3(templeX, templeY, templeZ),
+          new THREE.Vector3(cheekX, 0.012, templeZ * 0.45 + 0.014),
+          new THREE.Vector3(shoulderX, -0.105, chestZ * 0.8),
+          new THREE.Vector3(shoulderX * 0.92 + organicWave * 0.5, -0.245, chestZ),
+          new THREE.Vector3(endX, lenY, chestZ - 0.006),
         ];
-        strands.push({ points: pts, baseR: 0.0052, tipR: 0.0031 });
+        strands.push({ points: pts, baseR: 0.0045, tipR: 0.0027 });
       }
     }
 
-    // B) 32 Lush Side & Back Waist-Length Cascading Box Braids
-    const backCount = 32;
+    // B) 46 Lush Side & Back Waist-Length Cascading Micro Braids
+    const backCount = 46;
     for (let i = 0; i < backCount; i++) {
       const u = i / (backCount - 1);
-      const ang = THREE.MathUtils.lerp(-1.38, 1.38, u);
+      const ang = THREE.MathUtils.lerp(-1.42, 1.42, u);
       const layer = i % 2;
       const sinA = Math.sin(ang);
       const cosA = Math.cos(ang);
 
-      const startX = sinA * (0.012 + layer * 0.015);
-      const startZ = -0.01 - cosA * (0.022 + layer * 0.026);
-      const midR = 0.091 + layer * 0.008;
-      const shoulderR = 0.116 + layer * 0.012;
+      const startX = sinA * (0.01 + layer * 0.014);
+      const startZ = -0.006 - cosA * (0.02 + layer * 0.024);
+      const midR = 0.084 + layer * 0.007;
+      const shoulderR = 0.108 + layer * 0.012;
       const swayX = Math.sin(i * 1.9) * 0.01;
-      const dropY = -0.45 - layer * 0.042 - (1 - Math.abs(sinA)) * 0.038;
+      const dropY = -0.46 - layer * 0.044 - (1 - Math.abs(sinA)) * 0.036;
 
       const pts = [
-        new THREE.Vector3(startX, crownY - layer * 0.009, startZ),
-        new THREE.Vector3(sinA * midR, 0.102 - layer * 0.014, -0.01 - cosA * (midR + 0.01)),
-        new THREE.Vector3(sinA * (midR + 0.008), -0.015, -0.016 - cosA * (midR + 0.015)),
-        new THREE.Vector3(sinA * shoulderR, -0.155, -0.028 - cosA * (0.084 + layer * 0.012)),
-        new THREE.Vector3(sinA * (shoulderR * 0.94) + swayX * 0.5, -0.31, -0.036 - cosA * (0.082 + layer * 0.014)),
-        new THREE.Vector3(sinA * (shoulderR * 0.88) + swayX, dropY, -0.042 - cosA * (0.078 + layer * 0.012)),
+        new THREE.Vector3(startX, crownY - layer * 0.008, startZ),
+        new THREE.Vector3(sinA * midR, 0.098 - layer * 0.012, -0.008 - cosA * (midR + 0.01)),
+        new THREE.Vector3(sinA * (midR + 0.006), -0.016, -0.014 - cosA * (midR + 0.014)),
+        new THREE.Vector3(sinA * shoulderR, -0.155, -0.026 - cosA * (0.084 + layer * 0.012)),
+        new THREE.Vector3(sinA * (shoulderR * 0.94) + swayX * 0.5, -0.31, -0.034 - cosA * (0.082 + layer * 0.014)),
+        new THREE.Vector3(sinA * (shoulderR * 0.88) + swayX, dropY, -0.04 - cosA * (0.078 + layer * 0.012)),
       ];
-      strands.push({ points: pts, baseR: 0.0054, tipR: 0.0032 });
+      strands.push({ points: pts, baseR: 0.0046, tipR: 0.0028 });
     }
 
     const braidsMesh = buildMergedBraidsMesh(strands, baseHex, tipHex, isOmbre);
@@ -1352,20 +1399,23 @@ export class JhasCharacter {
       bumpKind?: 'cable-knit' | 'quilted' | 'shearling';
       bumpScale?: number;
       accentOpts?: Parameters<typeof tailorGlbGeometry>[2];
+      clearMap?: boolean;
       extraOffset?: number;
     }
 
     const garmentSpecs: GarmentSpec[] = [];
 
-    // A) Bottoms (Razor-clean hemmed trousers/jeans/ski pants with graceful flare!)
+    // A) Bottoms (Silky matte jet-black flared trousers / authentic denim wide jeans / tailored ski pants!)
+    const isDenim = !skiPants && casualBottom.id === 'indigo-denim';
     const isWide =
       !skiPants && (casualBottom.id === 'indigo-denim' || casualBottom.id === 'olive-wide');
     garmentSpecs.push({
       file: 'clothing_jeans.glb',
       color: skiPants ? skiPants.primaryColor : casualBottom.color,
-      roughness: skiPants ? 0.42 : 0.84,
-      metalness: skiPants ? 0.08 : 0.01,
+      roughness: skiPants ? 0.42 : isDenim ? 0.84 : 0.94,
+      metalness: skiPants ? 0.08 : 0.0,
       tailor: skiPants ? 'ski-pants' : isWide ? 'wide-denim' : 'flare-trousers',
+      clearMap: !isDenim,
     });
 
     // B) Footwear (Crisp 3D Sneakers / Shearling Boots / Real-Brand Ski Boots)
@@ -1401,7 +1451,7 @@ export class JhasCharacter {
         extraOffset: -3.2,
       });
     } else if (casualTop.id === 'sky-cable-knit') {
-      // EXACT MATCH TO PHOTO 6: Slim cropped sky-blue cable-knit sweater + crisp cream undershirt hem & collar!
+      // EXACT MATCH TO PHOTO 6: Clean pure sky-blue cable-knit crew-neck sweater (zero jagged hem smudges!)
       garmentSpecs.push({
         file: 'clothing_shirt.glb',
         color: casualTop.primary,
@@ -1410,11 +1460,6 @@ export class JhasCharacter {
         tailor: 'slim-sweater',
         bumpKind: 'cable-knit',
         bumpScale: 0.0065,
-        accentOpts: {
-          primaryHex: casualTop.primary,
-          secondaryHex: casualTop.secondary,
-          sweaterCreamHem: true,
-        },
         extraOffset: -3.0,
       });
     } else if (casualTop.id === 'vienna-shearling') {
@@ -1533,8 +1578,13 @@ export class JhasCharacter {
             tailorGlbGeometry(mesh.geometry, spec.tailor, spec.accentOpts);
           }
 
+          if (spec.clearMap) {
+            mat.map = null;
+            mat.normalMap = null;
+          }
+
           if (spec.accentOpts) {
-            const gain = (mat.userData?.tint?.gain as number | undefined) ?? 1.85;
+            const gain = spec.clearMap ? 1.0 : (mat.userData?.tint?.gain as number | undefined) ?? 1.85;
             mat.vertexColors = true;
             mat.color.setRGB(gain, gain, gain);
             mat.roughness = spec.roughness;
@@ -1543,6 +1593,7 @@ export class JhasCharacter {
             applyTintMaterial(mat, spec.color, {
               roughness: spec.roughness,
               metalness: spec.metalness,
+              gainOverride: spec.clearMap ? 1.0 : undefined,
             });
           }
 
@@ -1913,27 +1964,25 @@ export class JhasCharacter {
   private setBlinkAndGaze(dt: number): void {
     if (this.faceMorphMeshes.length === 0) return;
 
+    // Warm relaxed smiling almond eyes baseline (0.15) blinking naturally to 1.0!
+    const baseBlink = 0.15;
+    let blinkW = baseBlink;
     if (this.blinkPhase > 0) {
       this.blinkPhase += dt * 11;
-      const w = this.blinkPhase < Math.PI ? Math.sin(this.blinkPhase) : 0;
+      blinkW = this.blinkPhase < Math.PI ? baseBlink + Math.sin(this.blinkPhase) * (1 - baseBlink) : baseBlink;
       if (this.blinkPhase >= Math.PI) this.blinkPhase = 0;
-      for (const sm of this.faceMorphMeshes) {
-        const d = sm.morphTargetDictionary;
-        const infl = sm.morphTargetInfluences;
-        if (!d || !infl) continue;
-        if (d.blink_left !== undefined) infl[d.blink_left] = w;
-        if (d.blink_right !== undefined) infl[d.blink_right] = w;
-      }
     } else if (this.animTime >= this.nextBlinkAt) {
       this.blinkPhase = 0.01;
-      this.nextBlinkAt = this.animTime + 2.6 + Math.random() * 2.8;
+      this.nextBlinkAt = this.animTime + 2.8 + Math.random() * 2.8;
     }
 
-    const glance = Math.sin(this.animTime * 0.75) * 0.16;
+    const glance = Math.sin(this.animTime * 0.75) * 0.14;
     for (const sm of this.faceMorphMeshes) {
       const d = sm.morphTargetDictionary;
       const infl = sm.morphTargetInfluences;
       if (!d || !infl) continue;
+      if (d.blink_left !== undefined) infl[d.blink_left] = blinkW;
+      if (d.blink_right !== undefined) infl[d.blink_right] = blinkW;
       if (d.look_left !== undefined) infl[d.look_left] = Math.max(0, glance);
       if (d.look_right !== undefined) infl[d.look_right] = Math.max(0, -glance);
     }
