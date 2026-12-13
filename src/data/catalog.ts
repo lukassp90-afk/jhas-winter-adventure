@@ -49,10 +49,10 @@ export const HAIR_COLORS: {
   baseHex: string;
   tipHex: string;
 }[] = [
-  { id: 'honey-ombre', label: 'Espresso + Honey Tips', baseHex: '#1b1411', tipHex: '#b88346' },
-  { id: 'espresso', label: 'Natural Espresso', baseHex: '#17110e', tipHex: '#231915' },
-  { id: 'dark-chocolate', label: 'Warm Dark Cocoa', baseHex: '#2e1d16', tipHex: '#462b1f' },
-  { id: 'chestnut-glow', label: 'Sunlit Chestnut', baseHex: '#3c2419', tipHex: '#8d5932' },
+  { id: 'honey-ombre', label: 'Espresso + Honey Tips', baseHex: '#261812', tipHex: '#d2974a' },
+  { id: 'espresso', label: 'Natural Espresso', baseHex: '#211510', tipHex: '#312018' },
+  { id: 'dark-chocolate', label: 'Warm Dark Cocoa', baseHex: '#352118', tipHex: '#523223' },
+  { id: 'chestnut-glow', label: 'Sunlit Chestnut', baseHex: '#462a1d', tipHex: '#9c6338' },
 ];
 
 export const CASUAL_TOPS: {

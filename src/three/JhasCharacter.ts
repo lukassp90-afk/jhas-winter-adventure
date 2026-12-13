@@ -25,13 +25,13 @@ import type { AppearanceConfig, CatalogItemBase, PoseId, SkiGearSelection } from
 // ============================================================================
 
 const MODEL_BASE = './models/';
-const JHAS_SKIN_ALBEDO_URL = `${MODEL_BASE}jhas_skin_albedo.jpg`;
+const JHAS_PIXAR_SKIN_URL = `${MODEL_BASE}jhas_pixar_skin.jpg`;
+const JHAS_PIXAR_EYE_URL = `${MODEL_BASE}jhas_pixar_eye.jpg`;
 
-// Deep warm espresso irises & lashes matching Jhas's close-up portraits
-const JHAS_IRIS_HEX = '#1e0d06';
-const JHAS_LASH_HEX = '#0d0705';
+// Silky deep-espresso upper eyelashes matching Pixar eye styling
+const JHAS_LASH_HEX = '#140a07';
 
-// True model-slim hourglass & 478-landmark photo-fitted oval Jhas facial morphs
+// Graceful slim hourglass body + Cute Pixar / Disney Dreamlight Valley Jhas facial morphs
 const JHAS_MORPHS: Record<string, number> = {
   gender_female: 1.0,
   proportions_ideal: 1.0,
@@ -40,19 +40,23 @@ const JHAS_MORPHS: Record<string, number> = {
   height_tall: 0.12,
   breast_firm_max: 0.42,
   breast_cup_min: 0.12,
-  // 478-landmark photo-fitted oval jawline, soft nose width, warm almond eyes & wide smiling lips
-  face_jaw_width_decr: 0.52,
-  face_chin_incr: 0.18,
-  face_cheekbones_decr: 0.25,
-  face_eye_size_incr: 0.06,
-  face_eye_tilt_incr: 0.24,
-  face_lips_incr: 0.48,
-  face_mouth_width_incr: 0.58,
-  face_nose_width_incr: 0.58,
-  face_nose_length_incr: 0.1,
-  face_nose_height_decr: 0.08,
-  face_ear_size_decr: 0.25,
+  // Big dreamy sparkling Pixar eyes, heart-oval jawline, petite nose & warm joyful smile
+  face_eye_size_incr: 1.48,
+  face_eye_tilt_incr: 0.36,
+  face_eye_spacing_incr: 0.1,
+  face_jaw_width_decr: 0.72,
+  face_chin_decr: 0.22,
+  face_cheekbones_incr: 0.32,
+  face_nose_length_decr: 0.28,
+  face_nose_width_incr: 0.36,
+  face_nose_height_decr: 0.15,
+  face_lips_incr: 0.52,
+  face_mouth_width_incr: 0.48,
+  face_ear_size_decr: 0.22,
 };
+
+// Subtle Pixar head scale factor (Disney Dreamlight Valley stylized charm!)
+const PIXAR_HEAD_SCALE = 1.12;
 
 // Measured slim-morph vertical shift of eyes/head relative to native head bone (+1.7cm)
 const SLIM_HEAD_OFFSET = new THREE.Vector3(0, 0.017, 0);
@@ -275,27 +279,27 @@ function buildMergedBraidsMesh(
       const plaitWave = Math.sin(t * 82 + phaseOffset);
       const plaitWave2 = Math.cos(t * 82 + phaseOffset);
 
-      // Natural staggered honey-caramel ombre ONLY on lower ~25% tips (matching Photo 6!)
-      const ombreStart = 0.69 + ((sIdx * 37) % 10) * 0.008;
+      // Natural staggered honey-caramel ombre on lower ~28% tips (matching Jhas's photos!)
+      const ombreStart = 0.66 + ((sIdx * 37) % 10) * 0.008;
       if (!isOmbre || t < ombreStart) {
         tmpCol.copy(cBase);
       } else {
         const k = THREE.MathUtils.clamp((t - ombreStart) / (1 - ombreStart), 0, 1);
-        if (k < 0.65) {
-          tmpCol.copy(cBase).lerp(cMid, Math.pow(k / 0.65, 1.4));
+        if (k < 0.62) {
+          tmpCol.copy(cBase).lerp(cMid, Math.pow(k / 0.62, 1.3));
         } else {
-          tmpCol.copy(cMid).lerp(cBrightTip, (k - 0.65) / 0.35);
+          tmpCol.copy(cMid).lerp(cBrightTip, (k - 0.62) / 0.38);
         }
       }
-      const plaitShade = 0.88 + 0.16 * (0.5 + 0.5 * plaitWave);
+      const plaitShade = 0.88 + 0.28 * (0.5 + 0.5 * plaitWave);
 
       for (let j = 0; j < radialSegs; j++) {
         const ang = (j / radialSegs) * Math.PI * 2 + t * 14.0;
         const cosA = Math.cos(ang);
         const sinA = Math.sin(ang);
-        const knotMod = 0.84 + 0.2 * Math.sin(ang * 2 + t * 54 + phaseOffset);
-        const rx = rBase * knotMod * (1 + 0.12 * plaitWave);
-        const rz = rBase * knotMod * (1 + 0.12 * plaitWave2);
+        const knotMod = 0.84 + 0.22 * Math.sin(ang * 2 + t * 54 + phaseOffset);
+        const rx = rBase * knotMod * (1 + 0.14 * plaitWave);
+        const rz = rBase * knotMod * (1 + 0.14 * plaitWave2);
 
         vNorm
           .copy(normal)
@@ -341,8 +345,10 @@ function buildMergedBraidsMesh(
   const mat = new THREE.MeshStandardMaterial({
     color: '#ffffff',
     vertexColors: true,
-    roughness: 0.38,
-    metalness: 0.14,
+    roughness: 0.34,
+    metalness: 0.12,
+    emissive: '#140905',
+    emissiveIntensity: 0.18,
   });
 
   const mesh = new THREE.Mesh(geo, mat);
@@ -731,9 +737,8 @@ export class JhasCharacter {
   }
 
   /**
-   * Apply calibrated 478-landmark slender oval jawline, refined chin, graceful slender neck,
-   * gentle upturned smile contour, and smooth front lip-seam so our photo-projected face
-   * texture (jhas_skin_albedo.jpg) renders cleanly without artificial vertex tinting!
+   * Apply Pixar / Disney Dreamlight Valley heart-oval jawline, graceful slender neck,
+   * plush smiling cheek apples, and joyful upturned closed smile curve!
    */
   private sculptJhasFaceAndSmile(bodyMesh: THREE.SkinnedMesh): void {
     const geo = bodyMesh.geometry;
@@ -745,55 +750,49 @@ export class JhasCharacter {
       let y = pos.getY(i);
       let z = pos.getZ(i);
 
-      // 1. Graceful slender neck matching Jhas
+      // 1. Graceful slender Disney/Pixar neck
       if (y > 1.335 && y < 1.448 && Math.abs(x) < 0.095) {
         const neckEnv = Math.sin(((y - 1.335) / (1.448 - 1.335)) * Math.PI);
-        x *= 1 - 0.13 * neckEnv;
-        z = 0.018 + (z - 0.018) * (1 - 0.09 * neckEnv);
+        x *= 1 - 0.15 * neckEnv;
+        z = 0.018 + (z - 0.018) * (1 - 0.1 * neckEnv);
       }
 
-      // 2. Refined delicate oval lower-cheek & jawline taper (keeps upper skull & eye sockets untouched!)
-      if (y > 1.425 && y < 1.545 && Math.abs(x) > 0.02 && Math.abs(x) < 0.088 && z > 0.005) {
-        const jawY = Math.exp(-Math.pow((y - 1.472) / 0.032, 2));
-        const jawX = Math.exp(-Math.pow((Math.abs(x) - 0.054) / 0.024, 2));
-        x -= Math.sign(x) * 0.0062 * jawY * jawX;
+      // 2. Delicate heart-oval lower jawline taper (keeps skull & eye sockets smooth & round!)
+      if (y > 1.425 && y < 1.535 && Math.abs(x) > 0.018 && Math.abs(x) < 0.088 && z > 0.008) {
+        const jawY = Math.exp(-Math.pow((y - 1.466) / 0.028, 2));
+        const jawX = Math.exp(-Math.pow((Math.abs(x) - 0.052) / 0.024, 2));
+        x -= Math.sign(x) * 0.0068 * jawY * jawX;
       }
 
-      // Graceful soft oval chin elongation (-3.2mm) matching Jhas's oval face ratio
-      if (y > 1.425 && y < 1.478 && Math.abs(x) < 0.042 && z > 0.05) {
-        const cx = x / 0.028;
-        const cy = (y - 1.448) / 0.02;
-        const chinW = Math.exp(-(cx * cx + cy * cy));
-        y -= 0.0032 * chinW;
-        z += 0.0014 * chinW;
-      }
-
-      // 3. Gentle smooth smiling contour (upturned smile corners & soft smiling cheek apples)
-      if (y > 1.455 && y < 1.555 && z > 0.095) {
+      // 3. Genuine warm joyful Pixar smile + plush rosy cheek apples + smiling lower eyelid lift
+      if (y > 1.452 && y < 1.555 && z > 0.098) {
         const ax = Math.abs(x);
-        const dCornerX = (ax - 0.029) / 0.018;
-        const dCornerY = (y - 1.486) / 0.015;
-        const dCornerZ = (z - 0.132) / 0.028;
+        const dCornerX = (ax - 0.027) / 0.017;
+        const dCornerY = (y - 1.486) / 0.014;
+        const dCornerZ = (z - 0.132) / 0.026;
         const cornerW = Math.exp(-(dCornerX * dCornerX + dCornerY * dCornerY + dCornerZ * dCornerZ));
-        y += 0.0052 * cornerW;
-        x += Math.sign(x) * 0.0028 * cornerW;
-        z -= 0.0028 * cornerW;
+        y += 0.0068 * cornerW;
+        x += Math.sign(x) * 0.003 * cornerW;
+        z -= 0.0036 * cornerW;
 
-        const dCheekX = (ax - 0.037) / 0.025;
-        const dCheekY = (y - 1.518) / 0.022;
-        const dCheekZ = (z - 0.122) / 0.028;
-        const cheekW = Math.exp(-(dCheekX * dCheekX + dCheekY * dCheekY + dCheekZ * dCheekZ));
-        y += 0.0018 * cheekW;
-        z += 0.0024 * cheekW;
-
-        // 4. Gently smooth out the narrow tucked-in front lip-meeting crevice so Jhas's
-        // photo-projected radiant smile sits smoothly with ZERO dark shadow line across teeth!
-        if (y > 1.48 && y < 1.494 && ax < 0.026 && z > 0.12 && z < 0.145) {
-          const sxW = Math.max(0, 1 - Math.pow(ax / 0.026, 2));
-          const syW = Math.exp(-Math.pow((y - 1.487) / 0.0035, 2));
-          const recess = THREE.MathUtils.clamp(0.14 - z, 0, 0.008);
-          z += recess * 0.45 * sxW * syW;
+        if (ax < 0.03 && Math.abs(y - 1.486) < 0.016 && z > 0.128) {
+          const tx = Math.min(1, ax / 0.028);
+          const lipEnv = Math.exp(-Math.pow((y - 1.486) / 0.012, 2));
+          y += (-0.0006 + 0.0032 * Math.pow(tx, 1.7)) * lipEnv;
         }
+
+        const dCheekX = (ax - 0.036) / 0.024;
+        const dCheekY = (y - 1.515) / 0.02;
+        const dCheekZ = (z - 0.124) / 0.026;
+        const cheekW = Math.exp(-(dCheekX * dCheekX + dCheekY * dCheekY + dCheekZ * dCheekZ));
+        y += 0.0032 * cheekW;
+        z += 0.0042 * cheekW;
+
+        const dLidX = (ax - 0.03) / 0.015;
+        const dLidY = (y - 1.536) / 0.008;
+        const dLidZ = (z - 0.13) / 0.018;
+        const lidW = Math.exp(-(dLidX * dLidX + dLidY * dLidY + dLidZ * dLidZ));
+        y += 0.0018 * lidW;
       }
 
       pos.setXYZ(i, x, y, z);
@@ -806,10 +805,9 @@ export class JhasCharacter {
   private async loadBaseCharacter(): Promise<void> {
     try {
       const texLoader = new THREE.TextureLoader();
-      const [gltf, jhasSkinTex] = await Promise.all([
-        this.loadGlbCached('base_body_anim.glb'),
+      const loadTex = (url: string): Promise<THREE.Texture | null> =>
         texLoader
-          .loadAsync(JHAS_SKIN_ALBEDO_URL)
+          .loadAsync(url)
           .then((tex) => {
             // CRITICAL for glTF UVs: flipY MUST be false!
             tex.flipY = false;
@@ -818,9 +816,14 @@ export class JhasCharacter {
             return tex;
           })
           .catch((err) => {
-            console.warn('Could not load custom Jhas skin albedo, falling back to base map:', err);
+            console.warn(`Could not load Pixar texture ${url}:`, err);
             return null;
-          }),
+          });
+
+      const [gltf, pixarSkinTex, pixarEyeTex] = await Promise.all([
+        this.loadGlbCached('base_body_anim.glb'),
+        loadTex(JHAS_PIXAR_SKIN_URL),
+        loadTex(JHAS_PIXAR_EYE_URL),
       ]);
 
       const scene = gltf.scene;
@@ -856,13 +859,32 @@ export class JhasCharacter {
             // Keep Teeth tucked safely inside the oral cavity so no tooth edge can ever poke through lips!
             const tPos = sm.geometry.attributes.position as THREE.BufferAttribute;
             for (let i = 0; i < tPos.count; i++) {
-              tPos.setZ(i, tPos.getZ(i) - 0.005);
+              tPos.setZ(i, tPos.getZ(i) - 0.006);
             }
             tPos.needsUpdate = true;
           } else if (sm.name === 'Eyebrows') {
-            // Hide generic MakeHuman floating eyebrow card when photo-projected Jhas brows are active!
-            if (jhasSkinTex) {
+            // Hide MakeHuman's flat brow card — Jhas's hand-painted soft Pixar brows shine cleanly!
+            if (pixarSkinTex) {
               sm.visible = false;
+            }
+          } else if (sm.name === 'Eyelashes') {
+            // Keep ONLY lush sweeping upper Disney eyelashes (remove spiky lower-lid bristles!)
+            const lPos = sm.geometry.attributes.position as THREE.BufferAttribute;
+            const lIdx = sm.geometry.index;
+            if (lPos && lIdx) {
+              const src = lIdx.array;
+              const kept: number[] = [];
+              for (let i = 0; i < src.length; i += 3) {
+                const a = src[i];
+                const b = src[i + 1];
+                const c = src[i + 2];
+                const cy = (lPos.getY(a) + lPos.getY(b) + lPos.getY(c)) / 3;
+                if (cy >= 1.551) {
+                  kept.push(a, b, c);
+                }
+              }
+              const nextIdx = src instanceof Uint32Array ? new Uint32Array(kept) : new Uint16Array(kept);
+              sm.geometry.setIndex(new THREE.BufferAttribute(nextIdx, 1));
             }
           }
 
@@ -874,41 +896,49 @@ export class JhasCharacter {
           mats.forEach((m) => {
             if (m.name === 'Skin') {
               const std = m as THREE.MeshStandardMaterial;
-              if (jhasSkinTex) {
-                std.map = jhasSkinTex;
+              if (pixarSkinTex) {
+                std.map = pixarSkinTex;
+                // Remove realistic skin-pore normal map so skin is silky velvety Disney/Pixar smooth!
+                std.normalMap = null;
                 std.color.set('#ffffff');
                 std.vertexColors = false;
-                std.roughness = 0.54;
-                std.metalness = 0.01;
-                if (std.normalScale) std.normalScale.set(0.14, 0.14);
+                std.roughness = 0.56;
+                std.metalness = 0.0;
+                // Subtle warm subsurface-scattering glow so cheek & chin shadows stay luminous & rosy!
+                std.emissive.set('#3c180c');
+                std.emissiveIntensity = 0.14;
                 std.needsUpdate = true;
               } else {
-                applyTintMaterial(m, '#a66b49', { roughness: 0.48, metalness: 0.02 });
+                applyTintMaterial(m, '#b87c5a', { roughness: 0.54, metalness: 0.0 });
               }
-            } else if (m.name === 'Eye') {
+            } else if (m.name === 'Eye' || m.name === 'Iris') {
               const std = m as THREE.MeshStandardMaterial;
-              std.color.set('#efe6de');
-              std.roughness = 0.14;
-              std.metalness = 0.04;
-              std.needsUpdate = true;
-            } else if (m.name === 'Iris') {
-              applyTintMaterial(m, JHAS_IRIS_HEX, { roughness: 0.08, metalness: 0.1 });
+              if (pixarEyeTex) {
+                std.map = pixarEyeTex;
+                std.color.set('#ffffff');
+                std.roughness = 0.1;
+                std.metalness = 0.04;
+                // Gentle inner warmth so sparkling espresso-amber Pixar irises stay luminous in every light!
+                std.emissive.set('#281408');
+                std.emissiveIntensity = 0.12;
+                std.needsUpdate = true;
+              }
             } else if (m.name === 'Eyelash') {
               const std = m as THREE.MeshStandardMaterial;
-              std.alphaTest = 0.18;
-              applyTintMaterial(m, JHAS_LASH_HEX, { roughness: 0.62 });
+              std.alphaTest = 0.22;
+              applyTintMaterial(m, JHAS_LASH_HEX, { roughness: 0.55 });
             } else if (m.name === 'Cornea') {
               const std = m as THREE.MeshStandardMaterial;
               std.roughness = 0.02;
-              std.metalness = 0.1;
+              std.metalness = 0.08;
               std.transparent = true;
-              std.opacity = 0.1;
+              std.opacity = 0.12;
             }
           });
         }
       });
 
-      // Apply Jhas's model-slim hourglass & sculpted facial morphs across Body, Eyes, Brows, Lashes, Teeth
+      // Apply Jhas's model-slim hourglass & Pixar stylized facial morphs across Body, Eyes, Lashes, Teeth
       for (const sm of this.faceMorphMeshes) {
         this.applyMorphTargets(sm);
       }
@@ -934,7 +964,7 @@ export class JhasCharacter {
       this.loaded = true;
       await this.rebuildVisuals();
     } catch (err) {
-      console.error('Failed to load realistic Jhas 3D model:', err);
+      console.error('Failed to load Pixar Jhas 3D model:', err);
     }
   }
 
@@ -983,14 +1013,16 @@ export class JhasCharacter {
 
   private buildGoldHoops(): void {
     const goldMat = new THREE.MeshStandardMaterial({
-      color: '#ecc660',
-      roughness: 0.16,
-      metalness: 0.94,
+      color: '#f5ce66',
+      roughness: 0.14,
+      metalness: 0.92,
+      emissive: '#3d2a06',
+      emissiveIntensity: 0.12,
     });
-    const hoopGeo = new THREE.TorusGeometry(0.0105, 0.0022, 8, 18);
+    const hoopGeo = new THREE.TorusGeometry(0.0115, 0.003, 10, 22);
     for (const side of [-1, 1]) {
       const hoop = new THREE.Mesh(hoopGeo, goldMat);
-      hoop.position.set(side * 0.076, 0.01, -0.008);
+      hoop.position.set(side * 0.075, 0.009, -0.006);
       hoop.rotation.y = Math.PI / 2;
       this.earringsContainer.add(hoop);
     }
@@ -1243,9 +1275,11 @@ export class JhasCharacter {
       color: '#ffffff',
       vertexColors: true,
       bumpMap: style === 'box-braids' ? getFabricBumpMap('cable-knit') : null,
-      bumpScale: 0.008,
-      roughness: style === 'box-braids' ? 0.74 : 0.56,
-      metalness: 0.03,
+      bumpScale: 0.01,
+      roughness: style === 'box-braids' ? 0.56 : 0.44,
+      metalness: 0.08,
+      emissive: '#140905',
+      emissiveIntensity: 0.16,
     });
     const scalpCap = new THREE.Mesh(capGeo, scalpMat);
     scalpCap.position.set(0, cyOff, czOff);
@@ -1257,13 +1291,13 @@ export class JhasCharacter {
       const bunGroup = new THREE.Group();
       bunGroup.position.set(0, -0.004, -0.105);
 
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.044, 18, 14), hairMat);
-      core.scale.set(1.06, 0.94, 0.82);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.048, 18, 14), hairMat);
+      core.scale.set(1.08, 0.96, 0.86);
       core.castShadow = true;
       bunGroup.add(core);
 
       for (let k = 0; k < 3; k++) {
-        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.036 - k * 0.005, 0.011, 8, 22), hairMat);
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.039 - k * 0.005, 0.012, 8, 22), hairMat);
         coil.position.z = -0.01 + k * 0.01;
         coil.rotation.z = k * 0.7;
         bunGroup.add(coil);
@@ -1277,65 +1311,65 @@ export class JhasCharacter {
       return;
     }
 
-    // 2. 68 Lush Slender Waist-Length Micro Box Braids framing her oval face cleanly (Photos 3, 5 & 6!)
+    // 2. 72 Lush Sculpted Pixar Waist-Length Box Braids with Radiant Honey-Gold Ombre Tips!
     const strands: { points: THREE.Vector3[]; baseR: number; tipR: number }[] = [];
-    const crownY = wearingHelmet ? 0.146 : 0.155;
+    const crownY = wearingHelmet ? 0.146 : 0.157;
 
-    // A) 22 Sleek Front-Framing Chest-Draping Micro Braids (11 per side — snug against neck/shoulders & over bust!)
+    // A) 22 Lush Front-Framing Chest-Draping Pixar Box Braids (11 per side — framing face & bust cleanly!)
     for (const side of [-1, 1]) {
       for (let i = 0; i < 11; i++) {
         const frac = i / 10; // 0 = front hairline arch, 1 = just behind ear
         const startZ = THREE.MathUtils.lerp(0.072, -0.008, frac);
-        const startY = crownY - (1 - frac) * 0.018;
-        const templeX = side * THREE.MathUtils.lerp(0.068, 0.082, frac);
-        const templeY = THREE.MathUtils.lerp(0.102, 0.09, frac);
-        const templeZ = THREE.MathUtils.lerp(0.068, 0.006, frac);
-        // Snug natural drape hugging cheeks, neck & collarbones, curving gently over sweater/jacket bust!
+        const startY = crownY - (1 - frac) * 0.016;
+        const templeX = side * THREE.MathUtils.lerp(0.068, 0.084, frac);
+        const templeY = THREE.MathUtils.lerp(0.103, 0.09, frac);
+        const templeZ = THREE.MathUtils.lerp(0.066, 0.006, frac);
+        // Lush graceful Pixar framing gathered cleanly beside cheeks & neck, draping smoothly over bust!
         const cheekX = side * THREE.MathUtils.lerp(0.078, 0.09, frac);
-        const shoulderX = side * THREE.MathUtils.lerp(0.082, 0.112, frac);
-        const collarZ = THREE.MathUtils.lerp(0.082, 0.056, frac);
-        const bustZ = THREE.MathUtils.lerp(0.156, 0.128, frac) + (i % 3) * 0.004;
-        const organicWave = Math.sin(i * 2.3 + side) * 0.006;
-        const endX = side * THREE.MathUtils.lerp(0.076, 0.108, frac) + organicWave;
-        const lenY = THREE.MathUtils.lerp(-0.42, -0.35, frac) - (i % 4) * 0.018;
+        const shoulderX = side * THREE.MathUtils.lerp(0.078, 0.104, frac);
+        const collarZ = THREE.MathUtils.lerp(0.068, 0.044, frac);
+        const bustZ = THREE.MathUtils.lerp(0.132, 0.114, frac) + (i % 3) * 0.004;
+        const organicWave = Math.sin(i * 2.3 + side) * 0.005;
+        const endX = side * THREE.MathUtils.lerp(0.072, 0.098, frac) + organicWave;
+        const lenY = THREE.MathUtils.lerp(-0.4, -0.34, frac) - (i % 4) * 0.016;
 
         const pts = [
           new THREE.Vector3(side * (0.004 + frac * 0.005), startY, startZ),
           new THREE.Vector3(templeX, templeY, templeZ),
-          new THREE.Vector3(cheekX, 0.012, templeZ * 0.42 + 0.012),
-          new THREE.Vector3(shoulderX, -0.105, collarZ),
-          new THREE.Vector3(shoulderX * 0.96 + organicWave * 0.4, -0.235, bustZ),
-          new THREE.Vector3(endX, lenY, bustZ - 0.022),
+          new THREE.Vector3(cheekX, 0.012, templeZ * 0.38 + 0.01),
+          new THREE.Vector3(shoulderX, -0.1, collarZ),
+          new THREE.Vector3(shoulderX * 0.96 + organicWave * 0.4, -0.225, bustZ),
+          new THREE.Vector3(endX, lenY, bustZ - 0.018),
         ];
-        strands.push({ points: pts, baseR: 0.0044, tipR: 0.0026 });
+        strands.push({ points: pts, baseR: 0.0061, tipR: 0.0036 });
       }
     }
 
-    // B) 46 Lush Side & Back Waist-Length Cascading Micro Braids
-    const backCount = 46;
+    // B) 50 Full Layered Side & Back Waist-Length Pixar Box Braids (rich volume closing all neck gaps!)
+    const backCount = 50;
     for (let i = 0; i < backCount; i++) {
       const u = i / (backCount - 1);
-      const ang = THREE.MathUtils.lerp(-1.42, 1.42, u);
+      const ang = THREE.MathUtils.lerp(-1.46, 1.46, u);
       const layer = i % 2;
       const sinA = Math.sin(ang);
       const cosA = Math.cos(ang);
 
       const startX = sinA * (0.01 + layer * 0.014);
       const startZ = -0.006 - cosA * (0.02 + layer * 0.024);
-      const midR = 0.084 + layer * 0.007;
-      const shoulderR = 0.108 + layer * 0.012;
-      const swayX = Math.sin(i * 1.9) * 0.01;
-      const dropY = -0.46 - layer * 0.044 - (1 - Math.abs(sinA)) * 0.036;
+      const midR = 0.082 + layer * 0.008;
+      const shoulderR = 0.104 + layer * 0.013;
+      const swayX = Math.sin(i * 1.9) * 0.009;
+      const dropY = -0.44 - layer * 0.04 - (1 - Math.abs(sinA)) * 0.032;
 
       const pts = [
         new THREE.Vector3(startX, crownY - layer * 0.008, startZ),
         new THREE.Vector3(sinA * midR, 0.098 - layer * 0.012, -0.008 - cosA * (midR + 0.01)),
-        new THREE.Vector3(sinA * (midR + 0.006), -0.016, -0.014 - cosA * (midR + 0.014)),
-        new THREE.Vector3(sinA * shoulderR, -0.155, -0.026 - cosA * (0.084 + layer * 0.012)),
-        new THREE.Vector3(sinA * (shoulderR * 0.94) + swayX * 0.5, -0.31, -0.034 - cosA * (0.082 + layer * 0.014)),
-        new THREE.Vector3(sinA * (shoulderR * 0.88) + swayX, dropY, -0.04 - cosA * (0.078 + layer * 0.012)),
+        new THREE.Vector3(sinA * (midR + 0.004), -0.016, -0.012 - cosA * (midR + 0.012)),
+        new THREE.Vector3(sinA * shoulderR, -0.15, -0.022 - cosA * (0.08 + layer * 0.012)),
+        new THREE.Vector3(sinA * (shoulderR * 0.94) + swayX * 0.5, -0.295, -0.03 - cosA * (0.078 + layer * 0.014)),
+        new THREE.Vector3(sinA * (shoulderR * 0.88) + swayX, dropY, -0.036 - cosA * (0.074 + layer * 0.012)),
       ];
-      strands.push({ points: pts, baseR: 0.0046, tipR: 0.0028 });
+      strands.push({ points: pts, baseR: 0.0064, tipR: 0.0038 });
     }
 
     const braidsMesh = buildMergedBraidsMesh(strands, baseHex, tipHex, isOmbre);
@@ -1865,7 +1899,7 @@ export class JhasCharacter {
       this.accessoryContainer.add(cap);
     }
 
-    // 4. Cozy Knit Scarf
+    // 4. Cozy Knit Scarf — or seamless ribbed crew-neck collar on Sky Cable-Knit Sweater (eliminating V-notch!)
     if (!skiJacket && (acc === 'knit-scarf' || casualTop.id === 'city-puffer')) {
       const scarfHex = casualTop.id === 'city-puffer' ? '#8d939e' : '#f2e8da';
       const scarfMat = new THREE.MeshStandardMaterial({ color: scarfHex, roughness: 0.92 });
@@ -1873,6 +1907,28 @@ export class JhasCharacter {
       wrap.rotation.x = Math.PI / 2;
       wrap.position.set(0, -0.012, 0.012);
       this.neckAccContainer.add(wrap);
+    } else if (!skiJacket && casualTop.id === 'sky-cable-knit') {
+      // Cozy ribbed crew-neck collar ring & subtle cream under-tee trim matching Jhas's blue cable-knit sweater!
+      const knitMat = new THREE.MeshStandardMaterial({
+        color: casualTop.primary,
+        bumpMap: getFabricBumpMap('cable-knit'),
+        bumpScale: 0.005,
+        roughness: 0.86,
+        metalness: 0.02,
+      });
+      const teeTrimMat = new THREE.MeshStandardMaterial({
+        color: casualTop.secondary,
+        roughness: 0.88,
+      });
+      const crewRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.014, 10, 26), knitMat);
+      crewRing.scale.set(1.06, 0.94, 0.85);
+      crewRing.rotation.x = Math.PI / 2 + 0.16;
+      crewRing.position.set(0, -0.02, 0.008);
+      const teeRim = new THREE.Mesh(new THREE.TorusGeometry(0.059, 0.0065, 8, 24), teeTrimMat);
+      teeRim.scale.set(1.04, 0.94, 0.9);
+      teeRim.rotation.x = Math.PI / 2 + 0.14;
+      teeRim.position.set(0, -0.009, 0.006);
+      this.neckAccContainer.add(crewRing, teeRim);
     }
 
     // 5. Dainty Gold Pendant Necklace
@@ -1964,8 +2020,8 @@ export class JhasCharacter {
   private setBlinkAndGaze(dt: number): void {
     if (this.faceMorphMeshes.length === 0) return;
 
-    // Warm relaxed smiling almond eyes baseline (0.22) blinking naturally to 1.0!
-    const baseBlink = 0.22;
+    // Bright joyful Pixar eyes baseline (0.09) blinking naturally to 1.0!
+    const baseBlink = 0.09;
     let blinkW = baseBlink;
     if (this.blinkPhase > 0) {
       this.blinkPhase += dt * 11;
@@ -2012,7 +2068,7 @@ export class JhasCharacter {
 
     if (this.showPlumbob) {
       this.plumbobMesh.rotation.y += dt * 1.9;
-      this.plumbobGroup.position.y = 1.88 + Math.sin(this.animTime * 2.8) * 0.036;
+      this.plumbobGroup.position.y = 1.92 + Math.sin(this.animTime * 2.8) * 0.036;
     }
 
     if (this.twirlTimer > 0) {
@@ -2070,6 +2126,12 @@ export class JhasCharacter {
     } else {
       this.playClip(state.mode === 'studio' ? 'idle_breathe' : 'idle', 0.25);
       if (this.mixer) this.mixer.update(dt);
+    }
+
+    // Subtle Disney Dreamlight Valley / Pixar head proportion scale (applied cleanly after mixer!)
+    const headBone = this.bonesByName.get('head');
+    if (headBone) {
+      headBone.scale.setScalar(PIXAR_HEAD_SCALE);
     }
 
     // Additive skeletal adjustments on top of AnimationMixer
