@@ -101,6 +101,11 @@ export class StudioStage {
       box.castShadow = true;
       this.group.add(box);
     });
+
+    // Soft warm studio portrait beauty key-light so Jhas's face glows evenly in CAS & Boutique Try-On
+    const beautyLight = new THREE.PointLight('#fff1e0', 1.35, 6.5, 1.4);
+    beautyLight.position.set(0.35, 1.62, 1.85);
+    this.group.add(beautyLight);
   }
 
   public update(dt: number): void {
